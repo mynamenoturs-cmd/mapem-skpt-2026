@@ -701,3 +701,23 @@ test('smart routing does not force staff users to type a public AI prefix',()=>{
  assert.match(staffQuestion('Sapphire pula?','Jumlah murid Ruby'),/Jumlah murid Sapphire/);
  assert.equal(privateStaffQuestion('Senarai nama murid'),true);
 });
+
+test('public forms are published only by admin and downloaded without login',async()=>{
+ const {cookie,call,env}=fixture(),admin=await cookie('admin@gmail.com'),other=await cookie('other@gmail.com');
+ const url='https://pendaftaran-tahun1-2027-skpt.pages.dev';
+ const pub=path=>registrationApi({env,request:new Request(url+'/api/public/'+path)});
+ const post=(who,route,body)=>call('registration2027/forms/'+route,{who,method:'POST',body});
+ assert.deepEqual((await (await pub('forms')).json()).forms,[]);
+ const data=btoa('%PDF-1.4\n%%EOF');
+ const body={title:'Borang Maklumat Murid',data,confirmPublic:true};
+ assert.equal((await post(other,'upload',body)).status,403);
+ assert.equal((await post(admin,'upload',{...body,confirmPublic:false})).status,400);
+ assert.equal((await post(admin,'upload',{...body,data:btoa('not a PDF')})).status,400);
+ const created=await post(admin,'upload',body);assert.equal(created.status,201);
+ const {id}=await created.json();
+ const list=(await (await pub('forms')).json()).forms;assert.equal(list.length,1);assert.equal(list[0].title,body.title);assert.equal('data' in list[0],false);
+ const download=await pub('forms/download?id='+id);assert.equal(download.status,200);assert.match(download.headers.get('content-disposition'),/attachment/);assert.equal(await download.text(),atob(data));
+ assert.equal((await post(other,'delete',{id})).status,403);
+ assert.equal((await post(admin,'delete',{id})).status,200);
+ assert.equal((await pub('forms/download?id='+id)).status,404);
+});

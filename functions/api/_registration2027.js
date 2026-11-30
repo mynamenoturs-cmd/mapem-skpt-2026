@@ -91,7 +91,26 @@ async function sha(value){
  const v=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
  return Array.from(new Uint8Array(v),x=>x.toString(16).padStart(2,'0')).join('');
 }
+// Only blank, explicitly published school forms belong in this table.
+const formsTable='registration_2027_public_forms';
+async function formsExist(env){
+ return !!(await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(formsTable).first());
+}
+async function publicForms(env){
+ if(!await formsExist(env))return [];
+ return (await env.DB.prepare('SELECT id,title,size,updated_at AS updatedAt FROM registration_2027_public_forms ORDER BY updated_at DESC,id DESC').all()).results||[];
+}
 export async function publicRegistration2027({request,env,path}){
+ if(path==='public/forms'&&request.method==='GET')return json({forms:await publicForms(env)});
+ if(path==='public/forms/download'&&request.method==='GET'){
+  const id=new URL(request.url).searchParams.get('id')||'';
+  if(!/^[a-f0-9-]{36}$/.test(id)||!await formsExist(env))error('Borang tidak dijumpai.',404);
+  const row=await env.DB.prepare('SELECT data FROM registration_2027_public_forms WHERE id=?').bind(id).first();
+  if(!row)error('Borang tidak dijumpai.',404);
+  const bytes=Uint8Array.from(atob(row.data),c=>c.charCodeAt(0));
+  return new Response(bytes,{headers:{...HEAD,'content-type':'application/pdf','content-disposition':'attachment; filename="borang-'+id+'.pdf"','content-security-policy':"sandbox; default-src 'none'"}});
+ }
+
  if(path==='public/assistant'&&request.method==='GET'){
   // Only explicitly published general FAQs; never return a pupil or guardian record.
   const [rows,setting,config]=await Promise.all([
@@ -214,6 +233,32 @@ export async function handleRegistration2027({request,env,user,path}) {
   await env.DB.prepare('UPDATE registration_2027_bot_config SET greeting=?,faq_json=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=1')
    .bind(greeting,JSON.stringify(faqs),user.email).run();
   return json({ok:true,faqs:faqs.length});
+ }
+ if(path==='registration2027/forms'&&request.method==='GET'){
+  if(access.role!=='admin')error('Tetapan hanya untuk admin.',403);
+  return json({forms:await publicForms(env)});
+ }
+ if(path==='registration2027/forms/upload'&&request.method==='POST'){
+  if(access.role!=='admin')error('Hanya admin boleh menerbitkan borang.',403);
+  const b=await parseBody(request,1450000),title=safeText(b.title,'Tajuk borang',100,2);
+  if(b.confirmPublic!==true)error('Sahkan bahawa borang kosong ini boleh diakses orang awam.');
+  const data=b.data;
+  if(typeof data!=='string'||data.length>1398104||! /^[A-Za-z0-9+/]+={0,2}$/.test(data))error('Fail PDF tidak sah atau melebihi 1 MB.');
+  let raw;try{raw=atob(data);}catch{error('Fail PDF tidak sah.');}
+  if(!raw.startsWith('%PDF-')||raw.length>1048576||!raw.slice(-2048).includes('%%EOF'))error('Pilih fail PDF yang sah, maksimum 1 MB.');
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS registration_2027_public_forms (id TEXT PRIMARY KEY,title TEXT NOT NULL,size INTEGER NOT NULL,data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const id=crypto.randomUUID();
+  const inserted=await env.DB.prepare('INSERT INTO registration_2027_public_forms(id,title,size,data) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM registration_2027_public_forms)<10').bind(id,title,raw.length,data).run();
+  if(!inserted.meta?.changes)error('Had 10 borang dicapai. Padam borang lama terlebih dahulu.');
+  return json({ok:true,id},201);
+ }
+ if(path==='registration2027/forms/delete'&&request.method==='POST'){
+  if(access.role!=='admin')error('Hanya admin boleh memadam borang.',403);
+  const b=await parseBody(request),id=safeText(b.id,'ID borang',36,36);
+  if(!/^[a-f0-9-]{36}$/.test(id)||!await formsExist(env))error('Borang tidak dijumpai.',404);
+  const removed=await env.DB.prepare('DELETE FROM registration_2027_public_forms WHERE id=?').bind(id).run();
+  if(!removed.meta?.changes)error('Borang tidak dijumpai.',404);
+  return json({ok:true});
  }
  if(path==='registration2027/settings'&&request.method==='GET'){
   if(access.role!=='admin')error('Tetapan hanya untuk pentadbir.',403);

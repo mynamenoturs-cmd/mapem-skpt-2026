@@ -42,6 +42,7 @@ footer{text-align:center;color:#926c76;font-size:11px;padding:15px 10px 30px}
 [hidden]{display:none!important}
 @media(max-width:850px){.teacher-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top{padding:18px 12px 40px}.section{padding:18px}}
 @media(max-width:540px){.teacher-grid{grid-template-columns:1fr}.teacher{padding:11px}.brand img{width:42px;height:49px}.hero{border-radius:12px}input[type=search]{width:100%}.search-row button{width:100%}}
+ .download-heading{display:flex;align-items:center;gap:13px;margin-bottom:12px}.download-heading h2{margin:0}.download-icon{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#f7dda7,#d5a154);color:#632441}.download-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.download-list{display:grid;gap:10px}.download-card{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid #e7cdaa;border-radius:13px;background:linear-gradient(135deg,#fffefd,#fcf1e8)}.download-card .file-meta{flex:1;min-width:0}.download-card strong{display:block;color:#642340;overflow-wrap:anywhere;font-size:14px}.download-card small{font-size:11px;color:#796472}.download-card .btn{background:linear-gradient(120deg,#702044,#a03c59);color:white;min-height:44px;white-space:nowrap}.download-card .btn:focus-visible{outline:3px solid #b78750;outline-offset:3px}@media(max-width:540px){.download-card{flex-wrap:wrap}.download-card .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.brand img{animation:none}}
 </style>
 <link rel="stylesheet" href="/bot2027.css">
@@ -60,7 +61,12 @@ footer{text-align:center;color:#926c76;font-size:11px;padding:15px 10px 30px}
 <img class="hero" src="/assets/header-pendaftaran-2027-enam-pentadbir.avif" alt="Pendaftaran Murid Tahun 1 Sesi 2027 SK Pekan Telipok">
 <a class="back" href="/">‹ Kembali ke halaman utama</a>
 <h1>Paparan Ibu Bapa / Penjaga</h1>
-<p class="lead">Semak kelas anak dan kenali guru kelas Tahun 1 sesi 2027.</p>
+<p class="lead">Semak kelas anak, muat turun borang dan kenali guru kelas Tahun 1 sesi 2027.</p>
+<section class="section" id="parentDownloads" aria-labelledby="downloadsTitle">
+ <div class="download-heading"><span class="download-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></span><div><h2 id="downloadsTitle">Muat Turun Borang</h2><span class="status">Pusat dokumen pendaftaran Tahun 1 2027</span></div></div>
+ <p>Muat turun borang PDF yang diterbitkan oleh pihak sekolah. Tiada log masuk diperlukan.</p>
+ <div id="parentForms" class="download-list" aria-live="polite"><div class="status">Memuatkan borang...</div></div>
+</section>
 <section class="section"><h2>Guru Kelas Tahun 1 — 2027</h2><div id="teachers" class="teacher-grid" aria-live="polite"><div class="status">Memuatkan senarai kelas...</div></div></section>
 <section class="section"><h2>Semakan Kelas Anak</h2><p>Cari menggunakan nama anak.</p>
 <div id="lookupClosed" class="note" hidden>Semakan kelas anak belum dibuka. Sila rujuk pihak sekolah.</div>
@@ -104,7 +110,22 @@ $('lookupForm').addEventListener('submit',async e=>{
  }catch(e){$('results').innerHTML='<div class="note">'+esc(e.message)+'</div>';}
  finally{$('findBtn').disabled=false;}
 });
-load();
+async function loadForms(){
+ const list=$('parentForms');
+ try{
+  const response=await fetch('/api/public/forms',{cache:'no-store'});
+  if(!response.ok)throw Error('Borang tidak dapat dimuatkan.');
+  const data=await response.json();list.replaceChildren();
+  if(!Array.isArray(data.forms)||!data.forms.length){list.textContent='Belum ada borang diterbitkan. Sila semak semula atau hubungi pihak sekolah.';return;}
+  for(const f of data.forms){
+   const card=document.createElement('div');card.className='download-card';
+   const meta=document.createElement('div');meta.className='file-meta';const name=document.createElement('strong');name.textContent=f.title;const size=document.createElement('small');size.textContent='PDF · '+Math.ceil(f.size/1024)+' KB';meta.append(name,size);
+   const a=document.createElement('a');a.className='btn';a.href='/api/public/forms/download?id='+encodeURIComponent(f.id);a.download='';a.textContent='↓ Muat turun PDF';a.setAttribute('aria-label','Muat turun '+f.title);
+   card.append(meta,a);list.append(card);
+  }
+ }catch{list.textContent='Borang tidak dapat dimuatkan. Sila muat semula halaman.';}
+}
+load();loadForms();
 </script>
 <script type="module" src="/bot2027.mjs"></script>
 <script type="module" src="/pwa2027.mjs"></script>
