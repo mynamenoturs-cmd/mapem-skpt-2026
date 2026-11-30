@@ -721,3 +721,28 @@ test('public forms are published only by admin and downloaded without login',asy
  assert.equal((await post(admin,'delete',{id})).status,200);
  assert.equal((await pub('forms/download?id='+id)).status,404);
 });
+
+test('optional student remarks preserve previous records and remain private',async()=>{
+ const {db,cookie,call,env}=fixture(),admin=await cookie('admin@gmail.com'),teacher=await cookie('teacher@gmail.com');
+ const post=(who,route,body)=>call('registration2027/'+route,{who,method:'POST',body});
+ const get=async who=>(await (await call('registration2027/students',{who})).json()).records;
+ const student=record('Ruby','REMARK01');
+ const created=await post(admin,'students/save',{record:student});
+ assert.equal(created.status,201);
+ const {uid}=await created.json();
+ assert.equal((await get(admin))[0].catatan,'');
+ assert.equal((await post(admin,'students/save',{uid,version:1,record:{...student,catatan:'Dokumen belum lengkap.'}})).status,200);
+ assert.equal((await get(admin))[0].catatan,'Dokumen belum lengkap.');
+ assert.equal((await post(admin,'students/save',{uid,version:2,record:student})).status,200);
+ assert.equal((await get(admin))[0].catatan,'Dokumen belum lengkap.');
+ await post(admin,'access/save',{email:'teacher@gmail.com',kelas:'Amber'});
+ assert.equal((await get(teacher)).length,0);
+ assert.equal((await post(teacher,'students/save',{uid,version:3,record:{...student,catatan:'Tidak dibenarkan'}})).status,403);
+ const assistant=await registrationApi({env,request:new Request('https://pendaftaran-tahun1-2027-skpt.pages.dev/api/public/assistant')});
+ assert.doesNotMatch(await assistant.text(),/Dokumen belum lengkap\.|catatan/);
+ assert.equal((await post(admin,'students/save',{uid,version:3,record:{...student,catatan:'x'.repeat(1001)}})).status,400);
+ assert.equal((await post(admin,'students/save',{uid,version:3,record:{...student,catatan:''}})).status,200);
+ assert.equal((await get(admin))[0].catatan,'');
+ const page=file('../public/pendaftaran-tahun1-2027/index.html');
+ assert.match(page,/textarea name="catatan" maxlength="1000"/);
+});
