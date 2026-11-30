@@ -246,7 +246,7 @@ export async function handleRegistration2027({request,env,user,path}) {
   if(typeof data!=='string'||data.length>1398104||! /^[A-Za-z0-9+/]+={0,2}$/.test(data))error('Fail PDF tidak sah atau melebihi 1 MB.');
   let raw;try{raw=atob(data);}catch{error('Fail PDF tidak sah.');}
   if(!raw.startsWith('%PDF-')||raw.length>1048576||!raw.slice(-2048).includes('%%EOF'))error('Pilih fail PDF yang sah, maksimum 1 MB.');
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS registration_2027_public_forms (id TEXT PRIMARY KEY,title TEXT NOT NULL,size INTEGER NOT NULL,data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS registration_2027_public_forms (id TEXT PRIMARY KEY,title TEXT NOT NULL,size INTEGER NOT NULL,data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").bind().run();
   const id=crypto.randomUUID();
   const inserted=await env.DB.prepare('INSERT INTO registration_2027_public_forms(id,title,size,data) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM registration_2027_public_forms)<10').bind(id,title,raw.length,data).run();
   if(!inserted.meta?.changes)error('Had 10 borang dicapai. Padam borang lama terlebih dahulu.');
