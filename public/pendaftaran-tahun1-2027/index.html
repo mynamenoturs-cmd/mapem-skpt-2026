@@ -846,7 +846,7 @@
           </div>
           <details class="demo-filters"><summary>Tapis dan susun murid</summary><div class="demo-grid"><label class="field"><span>Jantina</span><select id="filter-jantina"><option value="">Semua</option><option>Lelaki</option><option>Perempuan</option><option value="@unknown">Belum diisi</option></select></label><label class="field"><span>Status agama</span><select id="filter-agama"><option value="">Semua</option><option>Muslim</option><option>Bukan Muslim</option><option value="@unknown">Belum diisi</option></select></label><label class="field"><span>Kewarganegaraan</span><select id="filter-warga"><option value="">Semua</option><option>Warganegara</option><option>Bukan Warganegara</option><option value="@unknown">Belum diisi</option></select></label><label class="field"><span>Bangsa</span><select id="filter-bangsa"><option value="">Semua</option><option value="@unknown">Belum diisi</option></select></label><label class="field"><span>Susun mengikut</span><select id="demoSort"><option value="">Kelas, kemudian nama</option><option value="namaMurid">Nama murid</option><option value="jantina">Jantina</option><option value="agama">Status agama</option><option value="warga">Kewarganegaraan</option><option value="bangsa">Bangsa</option></select></label><button type="button" class="btn btn-ghost" id="clearDemo">Kosongkan tapisan</button></div></details>
           <div class="actions-row"><span class="mini-help" id="filterSummary">0 murid dipaparkan</span><div class="action-buttons"><button type="button" class="btn btn-ghost" id="maskBtn">◉ &nbsp;Paparkan Maklumat</button><button type="button" class="btn btn-ghost" id="printBtn">▤ &nbsp;Cetak Senarai</button></div></div>
-          <div class="table-scroll"><table aria-label="Senarai murid Tahun 1"><thead><tr><th>Bil.</th><th>ID Murid</th><th>Nama Murid</th><th>Kelas</th><th>PRA</th><th>Ibu Bapa / Penjaga</th><th>No. IC Penjaga</th><th>No. Telefon</th><th>Alamat Terkini</th><th>Jantina</th><th>Status agama</th><th>Kewarganegaraan</th><th>Bangsa</th><th>Catatan / Remark</th><th>Tindakan</th></tr></thead><tbody id="tableBody"></tbody></table><div id="emptyState" class="empty" hidden><div class="empty-icon">♧</div><strong id="emptyTitle">Belum ada pendaftaran</strong><p id="emptyText">Tekan “Tambah Murid” untuk mula mendaftarkan murid baharu.</p><button type="button" class="btn btn-primary" id="emptyAdd">+ Tambah Murid</button></div></div>
+          <div class="table-scroll"><table aria-label="Senarai murid Tahun 1"><thead><tr><th>Bil.</th><th>ID Murid</th><th>Nama Murid</th><th>Kelas</th><th>PRA</th><th>Ibu Bapa / Penjaga</th><th>No. IC Penjaga</th><th>No. Telefon</th><th>Prasekolah / Kelas</th><th>Alamat Terkini</th><th>Jantina</th><th>Status agama</th><th>Kewarganegaraan</th><th>Bangsa</th><th>Catatan / Remark</th><th>Tindakan</th></tr></thead><tbody id="tableBody"></tbody></table><div id="emptyState" class="empty" hidden><div class="empty-icon">♧</div><strong id="emptyTitle">Belum ada pendaftaran</strong><p id="emptyText">Tekan “Tambah Murid” untuk mula mendaftarkan murid baharu.</p><button type="button" class="btn btn-primary" id="emptyAdd">+ Tambah Murid</button></div></div>
           <div class="table-bottom"><span id="tableCount">0 rekod</span><span>Sesi 2027 • SK Pekan Telipok</span></div>
         </section>
       </div>
@@ -933,10 +933,14 @@
 <label class="field"><span>Kewarganegaraan</span><select name="warga"><option value="">Belum diisi</option><option>Warganegara</option><option>Bukan Warganegara</option></select></label>
 <label class="field"><span>Bangsa</span><input name="bangsa" list="bangsaList" maxlength="80"><datalist id="bangsaList"></datalist></label>
           <label class="field"><span>Agensi prasekolah (PAKK)</span><select name="agensiPra"><option value="">Belum diisi</option><option>KEMAS</option><option>PASTI</option><option>PERPADUAN</option><option>PRASEKOLAH KPM</option><option>SWASTA</option><option>LAIN-LAIN</option></select></label>
-          <label class="field"><span>E-mel ibu bapa / penjaga</span><input type="email" name="emailPenjaga" maxlength="254" autocomplete="email"></label>
-          <label class="field"><span>Nama Ibu Bapa / Penjaga <em>*</em></span><input name="namaPenjaga" required maxlength="150" placeholder="Nama penuh penjaga"></label>
-          <label class="field"><span>No. IC Penjaga <em>*</em></span><input name="noIc" required maxlength="30" placeholder="No. MyKad / dokumen pengenalan"><small>MyKad 12 digit, atau nombor dokumen yang berkenaan.</small></label>
-          <label class="field"><span>No. Telefon <em>*</em></span><input name="noTelefon" type="tel" inputmode="tel" required maxlength="25" placeholder="Contoh: 0123456789"></label>
+          <label class="field"><span>Nama prasekolah / institusi (pilihan)</span><input name="namaPra" maxlength="150" placeholder="Contoh: Tabika KEMAS Telipok"></label>
+          <label class="field"><span>Nama kelas prasekolah (pilihan)</span><input name="kelasPra" maxlength="100" placeholder="Contoh: Bestari / 6 Amanah"></label>
+          <fieldset class="field full guardian-section" style="min-width:0;border:1px solid #daba83;border-radius:14px;padding:14px;background:#fffaf3"><legend style="font-weight:800;color:#702044;padding:0 6px">Maklumat Ibu, Bapa &amp; Penjaga (pilihan)</legend>
+            <p class="content-caption" style="margin:0 0 10px">Tambah hanya orang yang berkaitan. Nama, IC, telefon dan e-mel boleh dibiarkan kosong. Penjaga pertama ialah kontak utama dalam senarai ringkas.</p>
+            <div id="guardianRows" style="display:grid;gap:10px"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-ghost" data-add-guardian="Ibu">+ Ibu</button><button type="button" class="btn btn-ghost" data-add-guardian="Bapa">+ Bapa</button><button type="button" class="btn btn-ghost" data-add-guardian="Penjaga">+ Penjaga lain</button></div>
+            <small>Maksimum enam kontak. Maklumat ini hanya untuk pengguna portal yang dibenarkan.</small>
+          </fieldset>
           <label class="field full"><span>Alamat Terkini <em>*</em></span><textarea name="alamat" required maxlength="500" placeholder="Alamat lengkap kediaman murid kini"></textarea></label>
           <label class="field full"><span>Catatan / Remark <small style="font-weight:500;color:#806779">(Pilihan)</small></span><textarea name="catatan" maxlength="1000" rows="3" placeholder="Contoh: Dokumen belum lengkap; perlu tindakan susulan."></textarea><small>Catatan dalaman untuk guru dan pentadbir. Tidak dipaparkan kepada ibu bapa. Maksimum 1,000 aksara.</small></label>
         </div></div>
@@ -1644,7 +1648,7 @@
         const q=$('popupSearch').value.trim().toLocaleLowerCase('ms');
         const pra=$('popupPraFilter').value;
         const visible=classmates.filter(s=>(pra==='Semua'||s.pra===pra)&&
-          (!q||[s.namaMurid,s.idMurid,s.namaPenjaga,s.catatan].some(v=>String(v??'').toLocaleLowerCase('ms').includes(q))))
+          (!q||[s.namaMurid,s.idMurid,s.catatan,s.namaPra,s.kelasPra,...studentGuardians(s).map(g=>g.nama)].some(v=>String(v??'').toLocaleLowerCase('ms').includes(q))))
           .sort((a,b)=>a.namaMurid.localeCompare(b.namaMurid,'ms'));
         $('popupListCount').textContent=visible.length+' daripada '+classmates.length+' murid dalam kelas 1 '+kelas+'.';
         $('popupStudentList').innerHTML=visible.length?visible.map((s,i)=>{
@@ -1654,10 +1658,10 @@
             '<div class="class-popup-student"><strong>'+(i+1)+'. '+esc(s.namaMurid)+'</strong><small>ID Murid: '+esc(s.idMurid)+'</small></div>'+
             '<div class="class-popup-record-right"><span class="class-popup-tag '+style+'">'+esc(status)+'</span></div></div>'+
             '<details class="class-popup-record-details"><summary>Lihat maklumat pendaftaran</summary><dl>'+
-            '<dt>Penjaga</dt><dd>'+esc(s.namaPenjaga)+'</dd>'+
-            '<dt>No. IC</dt><dd>'+viewValue(s.noIc)+'</dd>'+
-            '<dt>E-mel penjaga</dt><dd>'+esc(s.emailPenjaga||'—')+'</dd><dt>Agensi prasekolah</dt><dd>'+esc(s.agensiPra||'—')+'</dd>'+
-            '<dt>Telefon</dt><dd>'+viewValue(s.noTelefon)+'</dd>'+
+            guardianDetails(s)+
+            '<dt>Agensi prasekolah</dt><dd>'+esc(s.agensiPra||'—')+'</dd>'+
+            '<dt>Nama institusi</dt><dd>'+esc(s.namaPra||'—')+'</dd>'+
+            '<dt>Kelas prasekolah</dt><dd>'+esc(s.kelasPra||'—')+'</dd>'+
             '<dt>Alamat</dt><dd>'+esc(s.alamat)+'</dd>'+ 
             '<dt>Catatan / Remark</dt><dd style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(s.catatan||'—')+'</dd>'+
             '</dl></details><div class="class-popup-record-actions">'+
@@ -1710,7 +1714,7 @@
         const q=$('searchInput').value.trim().toLocaleLowerCase('ms'); const pra=$('praFilter').value;
         const filters=demoFields.map(k=>[k,$('filter-'+k).value]).filter(([,v])=>v);
         const key=$('demoSort').value;
-        return students.filter(s=>filters.every(([k,v])=>v==='@unknown'?!s[k]:fold(s[k])===fold(v)) && (activeClass==='Semua'||s.kelas===activeClass) && (pra==='Semua'||s.pra===pra) && (!q || [s.namaMurid,s.idMurid,s.namaPenjaga,s.noTelefon,s.noIc,s.alamat,s.catatan].some(v=>String(v??'').toLocaleLowerCase('ms').includes(q))))
+        return students.filter(s=>filters.every(([k,v])=>v==='@unknown'?!s[k]:fold(s[k])===fold(v)) && (activeClass==='Semua'||s.kelas===activeClass) && (pra==='Semua'||s.pra===pra) && (!q || [s.namaMurid,s.idMurid,s.alamat,s.catatan,s.namaPra,s.kelasPra,...studentGuardians(s).flatMap(g=>[g.nama,g.telefon,g.ic,g.hubungan,g.lain])].some(v=>String(v??'').toLocaleLowerCase('ms').includes(q))))
           .sort((a,b)=>(key?String(a[key]||unknown).localeCompare(String(b[key]||unknown),'ms'):CLASSES.indexOf(a.kelas)-CLASSES.indexOf(b.kelas))||a.namaMurid.localeCompare(b.namaMurid,'ms'));
       }
       function render() {
@@ -1749,13 +1753,53 @@
         $('maskBtn').textContent=hideSensitive?'◉  Paparkan Maklumat':'◉  Sembunyikan Maklumat';
 
         const tb=$('tableBody');
-        tb.innerHTML=items.map((s,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${esc(s.idMurid)}</td><td><span class="student">${esc(s.namaMurid)}</span></td><td><span class="class-pill">${esc(s.kelas)}</span></td><td><span class="pra-pill ${s.pra==='Tidak'?'no':s.pra==='Belum Pasti'?'maybe':''}">${esc(s.pra)}</span></td><td>${esc(s.namaPenjaga)}</td><td class="mono">${viewValue(s.noIc)}</td><td class="mono">${viewValue(s.noTelefon)}</td><td><span class="truncate" title="${esc(s.alamat)}">${esc(s.alamat)}</span></td>${demoFields.map(k=>'<td>'+esc(s[k]||unknown)+'</td>').join('')}<td><span class="truncate" title="${esc(s.catatan||'')}">${esc(s.catatan||'—')}</span></td><td><div class="row-actions">${cloudMode?`<button type="button" class="btn btn-ghost" data-action="move" data-uid="${esc(s.uid)}">Pindah kelas</button>`:''}<button type="button" class="icon-btn" data-action="edit" data-uid="${esc(s.uid)}" title="Kemaskini murid ${esc(s.namaMurid)}" aria-label="Kemaskini murid">✎</button><button type="button" class="icon-btn danger" data-action="delete" data-uid="${esc(s.uid)}" title="Padam rekod" aria-label="Padam rekod">✕</button></div></td></tr>`).join('');
+        tb.innerHTML=items.map((s,i)=>`<tr><td class="mono">${i+1}</td><td class="mono">${esc(s.idMurid)}</td><td><span class="student">${esc(s.namaMurid)}</span></td><td><span class="class-pill">${esc(s.kelas)}</span></td><td><span class="pra-pill ${s.pra==='Tidak'?'no':s.pra==='Belum Pasti'?'maybe':''}">${esc(s.pra)}</span></td><td>${studentGuardians(s).map(g=>esc((g.hubungan==='Lain-lain'?(g.lain||'Lain-lain'):g.hubungan)+': '+(g.nama||'—'))).join('<br>')||'—'}</td><td class="mono">${studentGuardians(s).map(g=>g.ic?viewValue(g.ic):'—').join('<br>')||'—'}</td><td class="mono">${studentGuardians(s).map(g=>g.telefon?viewValue(g.telefon):'—').join('<br>')||'—'}</td><td>${esc([s.agensiPra,s.namaPra,s.kelasPra].filter(Boolean).join(' · ')||'—')}</td><td><span class="truncate" title="${esc(s.alamat)}">${esc(s.alamat)}</span></td>${demoFields.map(k=>'<td>'+esc(s[k]||unknown)+'</td>').join('')}<td><span class="truncate" title="${esc(s.catatan||'')}">${esc(s.catatan||'—')}</span></td><td><div class="row-actions">${cloudMode?`<button type="button" class="btn btn-ghost" data-action="move" data-uid="${esc(s.uid)}">Pindah kelas</button>`:''}<button type="button" class="icon-btn" data-action="edit" data-uid="${esc(s.uid)}" title="Kemaskini murid ${esc(s.namaMurid)}" aria-label="Kemaskini murid">✎</button><button type="button" class="icon-btn danger" data-action="delete" data-uid="${esc(s.uid)}" title="Padam rekod" aria-label="Padam rekod">✕</button></div></td></tr>`).join('');
         const empty=items.length===0; tb.hidden=empty; $('emptyState').hidden=!empty;
         $('emptyTitle').textContent=students.length===0?'Belum ada pendaftaran':'Tiada rekod dijumpai';
         $('emptyText').textContent=students.length===0?'Tekan “Tambah Murid” untuk mula mendaftarkan murid baharu.':'Cuba tukar kelas, status PRA atau kata kunci carian.';
         $('emptyAdd').hidden=students.length!==0;
         renderClassPopup();
       }
+      const guardianRelations=['Ibu','Bapa','Datuk','Nenek','Abang','Kakak','Bapa saudara','Ibu saudara','Penjaga','Lain-lain'];
+      function studentGuardians(s){
+        if(!s)return [];
+        if(Array.isArray(s.penjaga))return s.penjaga;
+        const legacy={nama:s.namaPenjaga||'',ic:s.noIc||'',telefon:s.noTelefon||'',email:s.emailPenjaga||''};
+        return Object.values(legacy).some(Boolean)?[{hubungan:'Penjaga',lain:'',...legacy}]:[];
+      }
+      function addGuardian(g={}){
+        const list=$('guardianRows');
+        if(list.children.length>=6){toast('Maksimum enam kontak penjaga.');return;}
+        const row=document.createElement('div');row.className='guardian-row';row.style.cssText='border:1px solid #e4c99d;border-radius:12px;padding:12px;background:#fff';
+        row.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><strong style="color:#702044">Kontak penjaga</strong><button type="button" class="btn btn-danger guardian-remove">Buang</button></div>'+
+          '<div class="form-grid" style="gap:10px"><label class="field"><span>Hubungan</span><select data-guardian="hubungan">'+guardianRelations.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+
+          '<label class="field" data-guardian-other hidden><span>Nyatakan hubungan</span><input data-guardian="lain" maxlength="80" placeholder="Contoh: Penjaga sah / saudara"></label>'+
+          '<label class="field"><span>Nama penuh</span><input data-guardian="nama" maxlength="150"></label>'+
+          '<label class="field"><span>No. IC / dokumen pengenalan</span><input data-guardian="ic" maxlength="30"></label>'+
+          '<label class="field"><span>No. telefon</span><input type="tel" inputmode="tel" data-guardian="telefon" maxlength="25"></label>'+
+          '<label class="field"><span>E-mel</span><input type="email" data-guardian="email" maxlength="254"></label></div>';
+        for(const key of ['hubungan','lain','nama','ic','telefon','email'])row.querySelector('[data-guardian="'+key+'"]').value=g[key]??(key==='hubungan'?'Penjaga':'');
+        const select=row.querySelector('[data-guardian="hubungan"]'),other=row.querySelector('[data-guardian-other]');
+        const sync=()=>{other.hidden=select.value!=='Lain-lain';};
+        select.addEventListener('change',sync);sync();
+        row.querySelector('.guardian-remove').onclick=()=>{if(readGuardian(row)&&!confirm('Buang kontak ini daripada borang? Perubahan hanya disimpan selepas tekan Simpan.'))return;row.remove();};
+        list.append(row);
+      }
+      function readGuardian(row){
+        const g={};for(const k of ['hubungan','lain','nama','ic','telefon','email'])g[k]=row.querySelector('[data-guardian="'+k+'"]').value.trim();
+        if(g.hubungan!=='Lain-lain')g.lain='';
+        return g.nama||g.ic||g.telefon||g.email||g.lain?g:null;
+      }
+      function guardianDetails(s){
+        const arr=studentGuardians(s);
+        if(!arr.length)return '<dt>Penjaga</dt><dd>—</dd>';
+        return arr.map(g=>'<dt>'+esc(g.hubungan==='Lain-lain'?(g.lain||'Lain-lain'):g.hubungan)+'</dt><dd style="overflow-wrap:anywhere"><strong>'+esc(g.nama||'—')+'</strong><br>IC: '+(g.ic?viewValue(g.ic):'—')+'<br>Telefon: '+(g.telefon?viewValue(g.telefon):'—')+'<br>E-mel: '+(g.email?viewValue(g.email):'—')+'</dd>').join('');
+      }
+      function syncPreschool(clear=false){
+        const f=$('studentForm').elements,disabled=f.pra.value==='Tidak';
+        for(const k of ['agensiPra','namaPra','kelasPra']){f[k].disabled=disabled;if(disabled&&clear)f[k].value='';}
+      }
+      document.querySelectorAll('[data-add-guardian]').forEach(b=>b.addEventListener('click',()=>addGuardian({hubungan:b.dataset.addGuardian})));
       function openForm(s=null) {
         editId=s?.uid??null;
         $('studentForm').reset();
@@ -1765,9 +1809,9 @@
         f.namedItem('kelas').disabled=false;
         f.namedItem('kelas').value=s?.kelas??(activeClass==='Semua'?'':activeClass);
         if(cloudMode&&cloudInfo.role!=='admin'){f.namedItem('kelas').value=cloudInfo.kelas;f.namedItem('kelas').disabled=true;}
-        for(const key of ['idMurid','namaMurid','pra','namaPenjaga','noIc','noTelefon','alamat','emailPenjaga','agensiPra','jantina','agama','warga','bangsa','catatan']) f.namedItem(key).value=s?.[key]??'';
-        for(const key of ['namaPenjaga','noIc','noTelefon','alamat']){const input=f.namedItem(key);input.required=!s;input.closest('label').querySelector('em').hidden=!!s;}
-        f.agensiPra.disabled=f.pra.value==='Tidak';
+        for(const key of ['idMurid','namaMurid','pra','alamat','agensiPra','namaPra','kelasPra','jantina','agama','warga','bangsa','catatan']) f.namedItem(key).value=s?.[key]??'';
+        f.alamat.required=!s;f.alamat.closest('label').querySelector('em').hidden=!!s;
+        $('guardianRows').replaceChildren();studentGuardians(s).forEach(addGuardian);syncPreschool();
         $('formOverlay').hidden=false; document.body.style.overflow='hidden';
         (f.namedItem('kelas').value?f.namedItem('idMurid'):f.namedItem('kelas')).focus();
       }
@@ -1776,9 +1820,13 @@
         e.preventDefault();
         const f=$('studentForm').elements;
         const record={};
-        for(const field of ['kelas','idMurid','namaMurid','pra','namaPenjaga','noIc','noTelefon','alamat','emailPenjaga','agensiPra','jantina','agama','warga','bangsa','catatan']) record[field]=f.namedItem(field).value.trim();
+        for(const field of ['kelas','idMurid','namaMurid','pra','alamat','agensiPra','namaPra','kelasPra','jantina','agama','warga','bangsa','catatan']) record[field]=f.namedItem(field).value.trim();
         if(!CLASSES.includes(record.kelas)) return showChangeResult('Rekod murid','Sila pilih kelas yang sah.','error');
-        if(record.agensiPra)record.pra='Ya';
+        record.penjaga=Array.from($('guardianRows').children).map(readGuardian).filter(Boolean);
+        const primary=record.penjaga[0]||{};
+        record.namaPenjaga=primary.nama||'';record.noIc=primary.ic||'';record.noTelefon=primary.telefon||'';record.emailPenjaga=primary.email||'';
+        if(record.pra==='Tidak'){record.agensiPra='';record.namaPra='';record.kelasPra='';}
+        else if(record.agensiPra||record.namaPra||record.kelasPra)record.pra='Ya';
         if(students.some(s=>s.uid!==editId&&s.idMurid.toLowerCase()===record.idMurid.toLowerCase())) { f.namedItem('idMurid').setCustomValidity('ID murid ini sudah digunakan.'); f.namedItem('idMurid').reportValidity(); return; }
         if(cloudMode){
           const current=editId?students.find(s=>s.uid===editId):null;
@@ -1886,9 +1934,9 @@
       }
       function exportCSV() {
         const rows=filtered(); if(!rows.length) return toast('Tiada rekod untuk dieksport.');
-        const headers=['Bil.','Kelas','ID Murid','Nama Murid','PRA','Nama Ibu Bapa/Penjaga','No. IC Penjaga','No. Telefon','Alamat Terkini','E-mel Penjaga','Agensi PAKK','Jantina','Status Agama','Kewarganegaraan','Bangsa','Tarikh Daftar'];
+        const headers=['Bil.','Kelas','ID Murid','Nama Murid','PRA','Nama Ibu Bapa/Penjaga','No. IC Penjaga','No. Telefon','Alamat Terkini','E-mel Penjaga','Agensi PAKK','Jantina','Status Agama','Kewarganegaraan','Bangsa','Nama Prasekolah','Kelas Prasekolah','Tarikh Daftar'];
         const lines=[headers.map(csvSafe).join(',')];
-        rows.forEach((r,i)=>lines.push([i+1,r.kelas,r.idMurid,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,r.emailPenjaga,r.agensiPra,r.jantina,r.agama,r.warga,r.bangsa,dateText(r.createdAt??new Date().toISOString())].map(csvSafe).join(',')));
+        rows.forEach((r,i)=>lines.push([i+1,r.kelas,r.idMurid,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,r.emailPenjaga,r.agensiPra,r.jantina,r.agama,r.warga,r.bangsa,r.namaPra,r.kelasPra,dateText(r.createdAt??new Date().toISOString())].map(csvSafe).join(',')));
         const label=activeClass==='Semua'?'Semua-Kelas':activeClass;
         download('\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8','Pendaftaran-Tahun1-2027-'+label+'.csv');
         toast('Fail CSV dimuat turun ('+rows.length+' murid).');
@@ -2032,12 +2080,8 @@
       [$('closeModal'),$('cancelModal')].forEach(b=>b.addEventListener('click',closeForm));
       $('formOverlay').addEventListener('click',e=>{if(e.target===$('formOverlay'))closeForm();});
       document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('formOverlay').hidden)closeForm();});
-      $('studentForm').elements.pra.addEventListener('change',e=>{
-        const agency=$('studentForm').elements.agensiPra;
-        agency.disabled=e.target.value==='Tidak';
-        if(e.target.value!=='Ya')agency.value='';
-      });
-      $('studentForm').elements.agensiPra.addEventListener('change',e=>{if(e.target.value)$('studentForm').elements.pra.value='Ya';});
+      $('studentForm').elements.pra.addEventListener('change',()=>syncPreschool(true));
+      for(const k of ['agensiPra','namaPra','kelasPra'])$('studentForm').elements[k].addEventListener('change',e=>{if(e.target.value){$('studentForm').elements.pra.value='Ya';syncPreschool();}});
       $('studentForm').addEventListener('submit',saveStudent);
       $('studentForm').elements.namedItem('idMurid').addEventListener('input',e=>e.target.setCustomValidity(''));
       $('tableBody').addEventListener('click',e=>{ const btn=e.target.closest('[data-action]'); if(!btn)return; const s=students.find(x=>x.uid===btn.dataset.uid); if(!s)return; if(btn.dataset.action==='move')openMove(s); if(btn.dataset.action==='edit')openForm(s); else if(btn.dataset.action==='delete')deleteStudent(s.uid); });

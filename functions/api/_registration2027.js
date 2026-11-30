@@ -10,6 +10,33 @@ function safeText(value,key,max,min=1){
  if(s.length<min||s.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s))error('Panjang/kandungan medan '+key+' tidak sah.');
  return s;
 }
+const RELATIONS=['Ibu','Bapa','Datuk','Nenek','Abang','Kakak','Bapa saudara','Ibu saudara','Penjaga','Lain-lain'];
+function optionalDetail(value,label,max,min=1){
+ return value==null||(typeof value==='string'&&!value.trim())?'':safeText(value,label,max,min);
+}
+function validateContacts(value){
+ if(value===undefined)return null;
+ if(!Array.isArray(value)||value.length>6)error('Maksimum enam penjaga bagi setiap murid.');
+ return value.map(v=>{
+  if(!v||typeof v!=='object'||Array.isArray(v))error('Maklumat penjaga tidak sah.');
+  const hubungan=safeText(v.hubungan,'Hubungan penjaga',30);
+  if(!RELATIONS.includes(hubungan))error('Hubungan penjaga tidak sah.');
+  const nama=optionalDetail(v.nama,'Nama penjaga',150,2),ic=optionalDetail(v.ic,'No. IC penjaga',30,4),telefon=optionalDetail(v.telefon,'No. telefon penjaga',25,7),email=optionalDetail(v.email,'E-mel penjaga',254),lain=hubungan==='Lain-lain'?optionalDetail(v.lain,'Hubungan lain',80):'';
+  if(telefon&&!/^[+\d ()-]+$/.test(telefon))error('No. telefon penjaga tidak sah.');
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))error('E-mel penjaga tidak sah.');
+  return {hubungan,nama,ic,telefon,email,lain};
+ }).filter(g=>g.nama||g.ic||g.telefon||g.email||g.lain);
+}
+function contactsForRow(row){
+ let arr;
+ try{arr=JSON.parse(row.penjagaJson||'null');}catch{}
+ const {penjagaJson,...r}=row;
+ const legacy={nama:r.namaPenjaga||'',ic:r.noIc||'',telefon:r.noTelefon||'',email:r.emailPenjaga||''};
+ if(!Array.isArray(arr))arr=[];
+ if(arr.length)arr[0]={...arr[0],...legacy};
+ else if(Object.values(legacy).some(Boolean))arr=[{hubungan:'Penjaga',lain:'',...legacy}];
+ return {...r,penjaga:arr};
+}
 function validateRecord(v, partialImport=false) {
  if(!v || typeof v!=='object'||Array.isArray(v))error('Rekod murid tidak sah.');
  const kelas=safeText(v.kelas,'Kelas',20);
@@ -20,12 +47,16 @@ function validateRecord(v, partialImport=false) {
  if(!['Ya','Tidak','Belum Pasti'].includes(pra))error('Pilihan PRA tidak sah.');
  const idMurid=safeText(v.idMurid,'ID murid',45,2);
  if(!/^[\p{L}\p{N} _./-]+$/u.test(idMurid))error('ID murid mengandungi aksara tidak dibenarkan.');
- const noTelefon=detail(v.noTelefon,'No. telefon',25,7);
+ const penjaga=validateContacts(v.penjaga);
+ const primary=penjaga===null?null:(penjaga[0]||{nama:'',ic:'',telefon:'',email:''});
+ const noTelefon=optionalDetail(primary?primary.telefon:v.noTelefon,'No. telefon',25,7);
  if(noTelefon && !/^[+\d ()-]+$/.test(noTelefon))error('No. telefon tidak sah.');
- const emailPenjaga=safeText(v.emailPenjaga??'','E-mel penjaga',254,0);
+ const emailPenjaga=safeText(primary?primary.email:(v.emailPenjaga??''),'E-mel penjaga',254,0);
  if(emailPenjaga && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailPenjaga))error('E-mel penjaga tidak sah.');
  const agensiPra=safeText(v.agensiPra??'','Agensi prasekolah',40,0);
  if(!['','KEMAS','PASTI','PERPADUAN','PRASEKOLAH KPM','SWASTA','LAIN-LAIN'].includes(agensiPra) || (agensiPra && pra==='Tidak'))error('Agensi prasekolah tidak sah.');
+ const namaPra=pra==='Tidak'?'':optionalDetail(v.namaPra,'Nama institusi prasekolah',150);
+ const kelasPra=pra==='Tidak'?'':optionalDetail(v.kelasPra,'Nama kelas prasekolah',100);
  const demographics={};
  for(const [field,values] of Object.entries({jantina:['Lelaki','Perempuan'],agama:['Muslim','Bukan Muslim'],warga:['Warganegara','Bukan Warganegara']})){
   const value=safeText(v[field]??'',field,40,0);
@@ -33,9 +64,9 @@ function validateRecord(v, partialImport=false) {
   demographics[field]=value;
  }
  demographics.bangsa=safeText(v.bangsa??'','Bangsa',80,0);
- return {...demographics,catatan:safeText(v.catatan??'','Catatan',1000,0),kelas,pra:agensiPra?'Ya':pra,emailPenjaga,agensiPra,idMurid,namaMurid:safeText(v.namaMurid,'Nama murid',150,2),
- namaPenjaga:detail(v.namaPenjaga,'Nama penjaga',150,2),
- noIc:detail(v.noIc,'No. IC penjaga',30,4),
+ return {...demographics,penjagaJson:penjaga===null?null:JSON.stringify(penjaga),namaPra,kelasPra,catatan:safeText(v.catatan??'','Catatan',1000,0),kelas,pra:agensiPra||namaPra||kelasPra?'Ya':pra,emailPenjaga,agensiPra,idMurid,namaMurid:safeText(v.namaMurid,'Nama murid',150,2),
+ namaPenjaga:optionalDetail(primary?primary.nama:v.namaPenjaga,'Nama penjaga',150,2),
+ noIc:optionalDetail(primary?primary.ic:v.noIc,'No. IC penjaga',30,4),
  noTelefon,alamat:detail(v.alamat,'Alamat',500,5)};
 }
 async function accessFor(env,user) {
@@ -57,12 +88,15 @@ async function parseBody(request,limit=12000) {
 // Add an optional field without rewriting existing student rows. Both Pages deployments
 // share D1; recheck after a concurrent schema upgrade instead of dropping or resetting data.
 async function ensureStudentRemarks(env){
- const exists=async()=>((await env.DB.prepare('PRAGMA table_info(registration_2027_students)').all()).results||[]).some(c=>c.name==='catatan');
- if(await exists())return;
- try{await env.DB.prepare("ALTER TABLE registration_2027_students ADD COLUMN catatan TEXT NOT NULL DEFAULT ''").bind().run();}
- catch(e){if(!await exists())throw e;}
+ const names=async()=>new Set(((await env.DB.prepare('PRAGMA table_info(registration_2027_students)').all()).results||[]).map(c=>c.name));
+ const present=await names();
+ for(const field of ['catatan','guardians_json','preschool_name','preschool_class']){
+  if(present.has(field))continue;
+  try{await env.DB.prepare("ALTER TABLE registration_2027_students ADD COLUMN "+field+" TEXT NOT NULL DEFAULT ''").bind().run();}
+  catch(e){if(!(await names()).has(field))throw e;}
+ }
 }
-const columns='uid, student_id AS idMurid, class_name AS kelas, name AS namaMurid, pra, guardian_name AS namaPenjaga, guardian_ic AS noIc, guardian_phone AS noTelefon, address AS alamat, guardian_email AS emailPenjaga, preschool_agency AS agensiPra, jantina, agama, warga, bangsa, catatan, version, created_at AS createdAt, updated_at AS updatedAt';
+const columns='uid, student_id AS idMurid, class_name AS kelas, name AS namaMurid, pra, guardian_name AS namaPenjaga, guardian_ic AS noIc, guardian_phone AS noTelefon, address AS alamat, guardian_email AS emailPenjaga, preschool_agency AS agensiPra, jantina, agama, warga, bangsa, catatan, guardians_json AS penjagaJson, preschool_name AS namaPra, preschool_class AS kelasPra, version, created_at AS createdAt, updated_at AS updatedAt';
 async function audit(env,email,action,uid,kelas) {
  await env.DB.prepare('INSERT INTO registration_2027_audit(actor_email,action,student_uid,class_name) VALUES(?,?,?,?)').bind(email,action,uid,kelas).run();
 }
@@ -171,7 +205,7 @@ export async function handleRegistration2027({request,env,user,path}) {
    SUM(CASE WHEN warga='Bukan Warganegara' THEN 1 ELSE 0 END) AS bukanWarga,
    SUM(CASE WHEN pra='Ya' THEN 1 ELSE 0 END) AS pra,
    SUM(CASE WHEN pra='Tidak' THEN 1 ELSE 0 END) AS bukanPra,
-   SUM(CASE WHEN trim(guardian_name)='' OR trim(guardian_ic)='' OR trim(guardian_phone)='' OR trim(address)='' OR trim(jantina)='' OR trim(agama)='' OR trim(warga)='' OR trim(bangsa)='' OR pra='Belum Pasti' THEN 1 ELSE 0 END) AS belumLengkap,
+   SUM(CASE WHEN trim(address)='' OR trim(jantina)='' OR trim(agama)='' OR trim(warga)='' OR trim(bangsa)='' OR pra='Belum Pasti' THEN 1 ELSE 0 END) AS belumLengkap,
    SUM(CASE WHEN trim(guardian_name)='' THEN 1 ELSE 0 END) AS tiadaPenjaga,
    SUM(CASE WHEN trim(guardian_ic)='' THEN 1 ELSE 0 END) AS tiadaIc,
    SUM(CASE WHEN trim(guardian_phone)='' THEN 1 ELSE 0 END) AS tiadaTelefon,
@@ -287,7 +321,7 @@ export async function handleRegistration2027({request,env,user,path}) {
    ? env.DB.prepare('SELECT '+columns+' FROM registration_2027_students ORDER BY class_name,name LIMIT 5000')
    : env.DB.prepare('SELECT '+columns+' FROM registration_2027_students WHERE class_name=? ORDER BY name LIMIT 5000').bind(access.kelas);
   const rows=(await query.all()).results||[];
-  return json({records:rows});
+  return json({records:rows.map(contactsForRow)});
  }
  if(path==='registration2027/students/transfer' && request.method==='POST'){
   const {uid,version,from,to}=await parseBody(request);
@@ -325,8 +359,8 @@ export async function handleRegistration2027({request,env,user,path}) {
   for(const r of rows) {
    const uid=crypto.randomUUID();
    const result=await env.DB.prepare(
-    'INSERT OR IGNORE INTO registration_2027_students(uid,student_id,class_name,name,pra,guardian_name,guardian_ic,guardian_phone,address,guardian_email,preschool_agency,jantina,agama,warga,bangsa,catatan,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-   ).bind(uid,r.idMurid,r.kelas,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,r.emailPenjaga,r.agensiPra,r.jantina,r.agama,r.warga,r.bangsa,r.catatan,user.email).run();
+    'INSERT OR IGNORE INTO registration_2027_students(uid,student_id,class_name,name,pra,guardian_name,guardian_ic,guardian_phone,address,guardian_email,preschool_agency,jantina,agama,warga,bangsa,catatan,guardians_json,preschool_name,preschool_class,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+   ).bind(uid,r.idMurid,r.kelas,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,r.emailPenjaga,r.agensiPra,r.jantina,r.agama,r.warga,r.bangsa,r.catatan,r.penjagaJson??'',r.namaPra,r.kelasPra,user.email).run();
    if(result.meta?.changes===1){
     inserted++;await audit(env,user.email,'create',uid,r.kelas);
    }else{skipped++;skippedIds.push(r.idMurid);}
@@ -346,8 +380,8 @@ export async function handleRegistration2027({request,env,user,path}) {
    if(!allowed(access,old.kelas))error('Rekod kelas lain tidak dibenarkan.',403);
    if(old.version!==b.version)error('Rekod telah diubah pengguna lain. Muat semula.',409);
    try{
-    const done=await env.DB.prepare("UPDATE registration_2027_students SET student_id=?,class_name=?,name=?,pra=?,guardian_name=?,guardian_ic=?,guardian_phone=?,address=?,guardian_email=COALESCE(?,guardian_email),preschool_agency=COALESCE(?,preschool_agency),jantina=COALESCE(?,jantina),agama=COALESCE(?,agama),warga=COALESCE(?,warga),bangsa=COALESCE(?,bangsa),catatan=COALESCE(?,catatan),version=version+1,updated_at=CURRENT_TIMESTAMP,updated_by=? WHERE uid=? AND version=? RETURNING version")
-     .bind(r.idMurid,r.kelas,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,b.record.emailPenjaga===undefined?null:r.emailPenjaga,b.record.agensiPra===undefined && r.pra!=='Tidak'?null:r.agensiPra,...['jantina','agama','warga','bangsa','catatan'].map(k=>b.record[k]===undefined?null:r[k]),user.email,uid,b.version).first();
+    const done=await env.DB.prepare("UPDATE registration_2027_students SET student_id=?,class_name=?,name=?,pra=?,guardian_name=?,guardian_ic=?,guardian_phone=?,address=?,guardian_email=COALESCE(?,guardian_email),preschool_agency=COALESCE(?,preschool_agency),jantina=COALESCE(?,jantina),agama=COALESCE(?,agama),warga=COALESCE(?,warga),bangsa=COALESCE(?,bangsa),catatan=COALESCE(?,catatan),guardians_json=COALESCE(?,guardians_json),preschool_name=COALESCE(?,preschool_name),preschool_class=COALESCE(?,preschool_class),version=version+1,updated_at=CURRENT_TIMESTAMP,updated_by=? WHERE uid=? AND version=? RETURNING version")
+     .bind(r.idMurid,r.kelas,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,b.record.emailPenjaga===undefined&&r.penjagaJson===null?null:r.emailPenjaga,b.record.agensiPra===undefined && r.pra!=='Tidak'?null:r.agensiPra,...['jantina','agama','warga','bangsa','catatan'].map(k=>b.record[k]===undefined?null:r[k]),r.penjagaJson,b.record.namaPra===undefined&&r.pra!=='Tidak'?null:r.namaPra,b.record.kelasPra===undefined&&r.pra!=='Tidak'?null:r.kelasPra,user.email,uid,b.version).first();
     if(!done)error('Rekod diubah di peranti lain. Muat semula.',409);
    }catch(e){if(/UNIQUE constraint failed/i.test(e.message||''))error('ID murid telah didaftarkan.',409);throw e;}
    await audit(env,user.email,'update',uid,r.kelas);
@@ -355,8 +389,8 @@ export async function handleRegistration2027({request,env,user,path}) {
   }
   const newUid=crypto.randomUUID();
   try{
-   await env.DB.prepare('INSERT INTO registration_2027_students(uid,student_id,class_name,name,pra,guardian_name,guardian_ic,guardian_phone,address,guardian_email,preschool_agency,jantina,agama,warga,bangsa,catatan,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(newUid,r.idMurid,r.kelas,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,r.emailPenjaga,r.agensiPra,r.jantina,r.agama,r.warga,r.bangsa,r.catatan,user.email).run();
+   await env.DB.prepare('INSERT INTO registration_2027_students(uid,student_id,class_name,name,pra,guardian_name,guardian_ic,guardian_phone,address,guardian_email,preschool_agency,jantina,agama,warga,bangsa,catatan,guardians_json,preschool_name,preschool_class,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(newUid,r.idMurid,r.kelas,r.namaMurid,r.pra,r.namaPenjaga,r.noIc,r.noTelefon,r.alamat,r.emailPenjaga,r.agensiPra,r.jantina,r.agama,r.warga,r.bangsa,r.catatan,r.penjagaJson??'',r.namaPra,r.kelasPra,user.email).run();
   }catch(e){if(/UNIQUE constraint failed/i.test(e.message||''))error('ID murid telah didaftarkan.',409);throw e;}
   await audit(env,user.email,'create',newUid,r.kelas);
   return json({ok:true,uid:newUid,version:1},201);

@@ -746,3 +746,25 @@ test('optional student remarks preserve previous records and remain private',asy
  const page=file('../public/pendaftaran-tahun1-2027/index.html');
  assert.match(page,/textarea name="catatan" maxlength="1000"/);
 });
+
+test('multiple optional guardians and preschool details round trip and legacy edits preserve data',async()=>{
+ const {cookie,call,env}=fixture(),admin=await cookie('admin@gmail.com'),teacher=await cookie('teacher@gmail.com');
+ const post=(who,route,body)=>call('registration2027/'+route,{who,method:'POST',body});
+ const get=async who=>(await (await call('registration2027/students',{who})).json()).records;
+ const bare={kelas:'Ruby',idMurid:'FAM01',namaMurid:'MURID KELUARGA',pra:'Ya',alamat:'ALAMAT UJIAN'};
+ const saved=await post(admin,'students/save',{record:bare});assert.equal(saved.status,201);
+ const {uid}=await saved.json();assert.deepEqual((await get(admin))[0].penjaga,[]);
+ const family=[{hubungan:'Ibu',nama:'IBU UJIAN',ic:'123456789012',telefon:'0123456789'},{hubungan:'Bapa',nama:'BAPA UJIAN'},{hubungan:'Lain-lain',lain:'Penjaga sah',telefon:'01122334455'}];
+ const next={...bare,penjaga:family,agensiPra:'KEMAS',namaPra:'TABIKA UJIAN',kelasPra:'BESTARI'};
+ assert.equal((await post(admin,'students/save',{uid,version:1,record:next})).status,200);
+ let row=(await get(admin))[0];assert.equal(row.penjaga.length,3);assert.equal(row.namaPenjaga,'IBU UJIAN');assert.equal(row.penjaga[1].ic,'');assert.equal(row.penjaga[2].lain,'Penjaga sah');assert.equal(row.namaPra,'TABIKA UJIAN');assert.equal(row.kelasPra,'BESTARI');
+ const legacy={...bare,namaPenjaga:row.namaPenjaga,noIc:row.noIc,noTelefon:row.noTelefon};
+ assert.equal((await post(admin,'students/save',{uid,version:2,record:legacy})).status,200);
+ row=(await get(admin))[0];assert.equal(row.penjaga.length,3);assert.equal(row.kelasPra,'BESTARI');
+ await post(admin,'access/save',{email:'teacher@gmail.com',kelas:'Amber'});assert.equal((await get(teacher)).length,0);
+ const publicInfo=await registrationApi({env,request:new Request('https://pendaftaran-tahun1-2027-skpt.pages.dev/api/public/assistant')});
+ assert.doesNotMatch(await publicInfo.text(),/IBU UJIAN|BAPA UJIAN|TABIKA UJIAN/);
+ assert.equal((await post(admin,'students/save',{uid,version:3,record:{...bare,penjaga:[],pra:'Tidak'}})).status,200);
+ row=(await get(admin))[0];assert.deepEqual(row.penjaga,[]);assert.equal(row.namaPenjaga,'');assert.equal(row.namaPra,'');assert.equal(row.kelasPra,'');
+ const page=file('../public/pendaftaran-tahun1-2027/index.html');assert.match(page,/data-add-guardian="Ibu"/);assert.match(page,/name="kelasPra"/);
+});
